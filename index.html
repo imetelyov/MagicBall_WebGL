@@ -1,191 +1,261 @@
-<!DOCTYPE html>
-<html lang="en-us">
-  <head>
-    <meta charset="utf-8">
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>Unity Web Player | Magic Ball</title>
-    <link rel="shortcut icon" href="TemplateData/favicon.ico">
-    <link rel="stylesheet" href="TemplateData/style.css">
-  </head>
-  <body>
-    <div id="unity-container" class="unity-desktop">
-      <div id="unity-fullscreen-container">
-        <canvas id="unity-canvas" width="960" height="600" tabindex="-1"></canvas>
-        <div id="unity-loading-container">
-          <div id="unity-loading-bar">
-            <div id="unity-logo"></div>
-            <div id="unity-progress-bar-empty">
-              <div id="unity-progress-bar-full"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div id="unity-warning"> </div>
-      <div id="unity-footer">
-        <div id="unity-logo-title-footer"></div>
-        <div id="unity-fullscreen-button"></div>
-        <div id="unity-build-title">Magic Ball</div>
-      </div>
-    </div>
-    <script>
-      let canvas = document.querySelector("#unity-canvas");
-      let fullscreenContainer = document.querySelector("#unity-fullscreen-container");
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=contain">
+  <meta name="theme-color" content="#050719">
+  <title>Magic Ball</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle fill='%23131640' stroke='%239a9bea' stroke-width='2' cx='24' cy='24' r='22'/%3E%3Cpath fill='%23fae0bb' d='M24 5Q26 22 40 24Q26 26 24 43Q22 26 8 24Q22 22 24 5'/%3E%3C/svg%3E">
+  <link rel="preload" as="script" href="Build/WebGL.loader.js">
+  <link rel="preload" as="fetch" crossorigin href="Build/WebGL.wasm.gz">
+  <style>
+    * { box-sizing: border-box }
+    html, body, #unity-canvas, #launch { margin:0; width:100%; height:100%; overflow:hidden }
+    html { background:#050719; color-scheme:dark }
+    body { font: 15px/1.45 system-ui, sans-serif; color:#efeefe; user-select:none; -webkit-user-select:none }
+    #unity-canvas { display:block; outline:0; touch-action:none; background:#050719 }
+    #launch {
+      position:fixed; inset:0; z-index:2; display:grid; place-items:center; text-align:center;
+      background:radial-gradient(ellipse at 50% 43%, #212051 0%, #0a102d 37%, #050719 68%, #020410);
+      transition:opacity .24s ease .08s;
+    }
+    #launch.out { opacity:0 }
+    #launch.out main { opacity:0; transition:opacity .11s ease-out }
+    .sky { position:absolute; inset:0; width:100%; height:100%; opacity:.66 }
+    main { position:relative; width:min(310px,90vw); display:flex; flex-direction:column; align-items:center }
+    .orb { width:clamp(125px,min(63vw,35vh),290px); overflow:visible; animation:float 6s ease-in-out infinite }
+    .star { transform-origin:120px 120px; animation:shine 3s ease-in-out infinite alternate }
+    .orbit { transform-origin:120px 120px; animation:orbit 22s linear infinite }
+    h1 { font:400 clamp(20px,5.8vw,27px)/1.2 Georgia,"Times New Roman",serif; text-transform:uppercase;
+      letter-spacing:.22em; padding-left:.22em; margin:clamp(8px,2vh,22px) 0 0; color:#fff1d7 }
+    .rail { position:relative; width:73%; height:3px; margin:clamp(16px,4.2vh,38px) auto 0; border-radius:3px; background:#b7c7fc32 }
+    #progress { position:absolute; inset:0; transform-origin:left; transform:scaleX(0);
+      background:linear-gradient(90deg,#8377ef,#babaff,#ffe8b4); border-radius:inherit; transition:transform .32s ease-out }
+    .rail::after { content:""; position:absolute; inset:0 76% 0 0; border-radius:3px;
+      background:linear-gradient(90deg,transparent,#fff7df,transparent); animation:light 2.1s ease-in-out infinite }
+    #status { margin:16px 0 0; color:#ccd1ed; font-size:14px; letter-spacing:.02em; min-height:2.9em }
+    button { font:inherit; color:inherit; border:none; background:#514d99; padding:11px 21px; border-radius:10px; cursor:pointer }
+    #expand { position:fixed; right:14px; top:14px; width:40px; height:40px; padding:10px; background:#ffffff12 }
+    #expand:hover { background:#ffffff25 }
+    @media (pointer:coarse), (max-width:600px), (display-mode:fullscreen) { #expand { display:none } }
+    @media (max-height:400px) { .orb { width:30vh } #status { margin-top:8px } }
+    @keyframes orbit { to { transform:rotate(360deg) } }
+    @keyframes float { 50% { transform:translateY(-6px) } }
+    @keyframes shine { from { opacity:.68; transform:scale(.89) } to { transform:scale(1.07) } }
+    @keyframes light { from { transform:translateX(0); opacity:0 } 50% { opacity:1 } to { transform:translateX(320%); opacity:0 } }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" width="960" height="600" tabindex="-1" aria-label="Magic Ball"></canvas>
+  <button id="expand" hidden aria-label="Full screen">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 7V2H7M13 2H18V7M18 13V18H13M7 18H2V13"/></svg>
+  </button>
+  <div id="launch">
+    <svg class="sky" aria-hidden="true">
+      <pattern id="dust" width="373" height="301" patternUnits="userSpaceOnUse" fill="#b7c2ff">
+        <circle cx="37" cy="65" r=".85"/><circle cx="241" cy="15" r=".65"/><circle cx="198" cy="235" r=".9"/>
+        <circle cx="92" cy="274" r=".6"/><circle cx="262" cy="131" r=".8"/><circle cx="351" cy="200" r=".6"/>
+        <path fill="#ffe3a8" d="M117 147l.8 3 3 .8-3 .8-.8 3-.8-3-3-.8 3-.8z"/>
+      </pattern>
+      <rect width="100%" height="100%" fill="url(#dust)"/>
+    </svg>
+    <main>
+      <svg class="orb" viewBox="0 0 240 240" fill="none" aria-hidden="true">
+        <defs>
+          <radialGradient id="glass" cx=".46" cy=".46" r=".56">
+            <stop stop-color="#3c326e"/><stop offset=".38" stop-color="#1f1c53"/><stop offset=".7" stop-color="#080c2d"/>
+            <stop offset=".87" stop-color="#20215a"/><stop offset=".96" stop-color="#7874d3"/><stop offset="1" stop-color="#cbc3ff"/>
+          </radialGradient>
+          <linearGradient id="rim" x1="0" y1="0" x2=".6" y2="1">
+            <stop stop-color="#e6eaff"/><stop offset=".52" stop-color="#8e94ff" stop-opacity=".36"/><stop offset="1" stop-color="#cabfff"/>
+          </linearGradient>
+          <radialGradient id="haze"><stop stop-color="#8579f6" stop-opacity=".56"/><stop offset="1" stop-color="#766aff" stop-opacity="0"/></radialGradient>
+        </defs>
+        <circle cx="120" cy="120" r="134" fill="url(#haze)"/>
+        <g class="orbit">
+          <circle cx="120" cy="120" r="100" stroke="#afaafa" stroke-opacity=".35" stroke-width=".75"/>
+          <circle cx="120" cy="120" r="108" stroke="#afaafa" stroke-opacity=".56" stroke-dasharray="1 11.1"/>
+          <circle cx="120" cy="20" r="3.1" fill="#ffdfa3"/><circle cx="120" cy="220" r="2.4" fill="#b6c6ff"/>
+        </g>
+        <ellipse cx="120" cy="120" rx="125" ry="30" transform="rotate(-20 120 120)" stroke="#dfccff" opacity=".34"/>
+        <circle cx="120" cy="120" r="81" fill="url(#glass)" stroke="url(#rim)" stroke-width="1.6"/>
+        <path fill="#dbdeff" opacity=".75" d="M54 98Q72 49 123 49Q74 57 54 98"/>
+        <path fill="#98a4ff" opacity=".61" d="M182 149Q160 195 107 188Q158 186 182 149"/>
+        <path d="M-5 120a125 30 0 0 0 250 0" transform="rotate(-20 120 120)" stroke="url(#rim)" stroke-width="1.1"/>
+        <g class="star" fill="#ffe9b8">
+          <circle cx="120" cy="120" r="30" stroke="#ffe9b8" stroke-width=".7" fill="none" opacity=".45"/>
+          <path d="M120 72C124 112 125 115 154 120C125 125 124 128 120 168C116 128 115 125 86 120C115 115 116 112 120 72Z"/>
+          <path d="M96 96L144 144M96 144L144 96" stroke="#ffe9b8"/>
+          <circle cx="120" cy="120" r="4" fill="#fff"/>
+        </g>
+      </svg>
+      <h1>Magic Ball</h1>
+      <div class="rail" aria-hidden="true"><div id="progress"></div></div>
+      <div id="status" role="status">Loading…</div>
+      <button id="retry" hidden></button>
+    </main>
+  </div>
+  <script>
+  'use strict';
+  const messages = {
+    en: ['Loading game…','Starting game…','Preparing your ball…','Ready','Could not load the game','Try again','Full screen'],
+    ru: ['Загружаем игру…','Запускаем игру…','Готовим ваш шар…','Всё готово','Не удалось загрузить игру','Попробовать снова','На весь экран'],
+    fr: ['Chargement…','Démarrage…','Préparation de la boule…','Terminé','Échec du chargement','Réessayer','Plein écran'],
+    de: ['Spiel wird geladen…','Spiel startet…','Kugel wird vorbereitet…','Bereit','Laden fehlgeschlagen','Erneut versuchen','Vollbild'],
+    it: ['Caricamento…','Avvio…','Preparazione della sfera…','Pronto','Caricamento non riuscito','Riprova','Schermo intero'],
+    es: ['Cargando el juego…','Iniciando…','Preparando tu bola…','Listo','Error al cargar el juego','Reintentar','Pantalla completa'],
+    pt: ['Carregando o jogo…','Iniciando…','Preparando sua bola…','Pronto','Falha ao carregar o jogo','Tentar novamente','Tela cheia'],
+    tr: ['Oyun yükleniyor…','Başlatılıyor…','Küren hazırlanıyor…','Hazır','Oyun yüklenemedi','Tekrar dene','Tam ekran']
+  };
+  const lang = navigator.language.split('-')[0];
+  const labels = messages[lang] || messages.en;
+  document.documentElement.lang = messages[lang] ? lang : 'en';
+  const canvas = document.getElementById('unity-canvas');
+  const cover = document.getElementById('launch');
+  const label = document.getElementById('status');
+  const bar = document.getElementById('progress');
+  const retry = document.getElementById('retry');
+  const expand = document.getElementById('expand');
+  label.textContent = labels[0];
+  retry.textContent = labels[5];
+  retry.onclick = () => location.reload();
+  expand.setAttribute('aria-label',labels[6]);
+  expand.onclick = () => document.fullscreenElement
+    ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 
-      // Shows a temporary message banner/ribbon for a few seconds, or
-      // a permanent error message on top of the canvas if type=='error'.
-      // If type=='warning', a yellow highlight color is used.
-      // Modify or remove this function to customize the visually presented
-      // way that non-critical warnings and error messages are presented to the
-      // user.
-      function unityShowBanner(msg, type) {
-        var warningBanner = document.querySelector("#unity-warning");
-        function updateBannerVisibility() {
-          warningBanner.style.display = warningBanner.children.length ? 'block' : 'none';
-        }
-        var div = document.createElement('div');
-        div.innerHTML = msg;
-        warningBanner.appendChild(div);
-        if (type == 'error') div.style = 'background: red; padding: 10px;';
-        else {
-          if (type == 'warning') div.style = 'background: yellow; padding: 10px;';
-          setTimeout(function() {
-            warningBanner.removeChild(div);
-            updateBannerVisibility();
-          }, 5000);
-        }
-        updateBannerVisibility();
+  let stage = 0, fraction = 0, timeout;
+  function advance(value) {
+    if (stage === 4 || value <= fraction) return;
+    fraction = Math.min(1,value);
+    bar.style.transform = 'scaleX(' + fraction + ')';
+    retry.hidden = true;
+    watch();
+  }
+  function watch() {
+    clearTimeout(timeout);
+    if (stage < 3) timeout = setTimeout(() => { retry.hidden = false; },45000);
+  }
+  function fail(error) {
+    if (stage >= 3) return;
+    console.error('Game startup failed',error);
+    stage = 4;
+    clearTimeout(timeout);
+    label.textContent = labels[4];
+    bar.parentElement.hidden = true;
+    retry.hidden = false;
+  }
+  window.magicBallStage = value => {
+    if (value < 0) return fail('No playable scene');
+    if (stage >= value || stage >= 3) return;
+    stage = value;
+    performance.mark(['','ball-bootstrap','ball-scene','ball-rendered'][stage]);
+    retry.hidden = true;
+    advance([0,.81,.9,1][stage]);
+    if (stage < 3) label.textContent = labels[stage];
+    if (stage === 1) {
+      // Start the tiny catalog and settings together just before Addressables consumes them.
+      for (const file of ['settings.json','catalog.bin']) {
+        const link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'fetch';
+        link.crossOrigin = 'anonymous';
+        link.href = 'StreamingAssets/aa/' + file;
+        document.head.appendChild(link);
       }
-
-      var buildUrl = "Build";
-      var loaderUrl = buildUrl + "/WebGL.loader.js";
-      var config = {
-        arguments: [],
-        // This build is gzip-compressed by Unity (Build/*.gz). GitHub Pages serves .gz files
-        // without "Content-Encoding: gzip", so the files are decompressed in the browser below
-        // and the URLs are replaced with blob: URLs before startup.
-        dataUrl: buildUrl + "/WebGL.data.gz",
-        frameworkUrl: buildUrl + "/WebGL.framework.js.gz",
-        codeUrl: buildUrl + "/WebGL.wasm.gz",
-        streamingAssetsUrl: "StreamingAssets",
-
-        // If you have a custom web site structure, or want to place multiple Unity build instances on the same page,
-        // you can pass fullscreenElementID: "my-unity-fullscreen-container-id", in this configuration field to
-        // explicitly point to the element tree root that is displayed in fullscreen mode.
-        fullscreenElementID: "unity-fullscreen-container",
-
-        companyName: "Quasar Games",
-        productName: "Magic Ball",
-        productVersion: "1.6.0",
-        showBanner: unityShowBanner,
-        // errorHandler: function(err, url, line) {
-        //    alert("error " + err + " occurred at line " + line);
-        //    // Return 'true' if you handled this error and don't want Unity
-        //    // to process it further, 'false' otherwise.
-        //    return true;
-        // },
+    }
+    if (stage === 3) requestAnimationFrame(() => {
+      // Keep the canvas visible to the renderer behind the overlay until the first draw.
+      cover.classList.add('out');
+      expand.hidden = !document.fullscreenEnabled;
+      const finish = () => { cover.remove(); performance.mark('ball-interactive'); };
+      cover.addEventListener('transitionend', e => {
+        if (e.target === cover) finish();
+      });
+      setTimeout(() => { if (cover.isConnected) finish(); },550);
+    });
+  };
+  watch();
+  const config = {
+    dataUrl: "Build/WebGL.data.gz",
+    frameworkUrl: "Build/WebGL.framework.js.gz",
+    codeUrl: "Build/WebGL.wasm.gz",
+    streamingAssetsUrl: "StreamingAssets",
+    autoSyncPersistentDataPath: true,
+    companyName: "Quasar Games",
+    productName: "Magic Ball",
+    productVersion: "1.6.0",
+    showBanner(message,type) {
+      if (type === 'error') fail(message);
+      else console.warn(message);
+    }
+  };
+  const blobs = [];
+  function blobUrl(blob) {
+    const url = URL.createObjectURL(blob);
+    blobs.push(url);
+    return url;
+  }
+  async function request(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw Error(url + ' HTTP ' + response.status);
+    return response;
+  }
+  // .gz on a static file host can be a plain archive. Only use this path when
+  // the server did not supply Content-Encoding. Keep the browser's HTTP cache.
+  function unpack(response, type, progress) {
+    let body = response.body;
+    const size = Number(response.headers.get('Content-Length'));
+    if (!response.headers.has('Content-Encoding')) {
+      if (progress && size) {
+        let bytes = 0;
+        body = body.pipeThrough(new TransformStream({
+          transform(chunk,controller) {
+            bytes += chunk.byteLength;
+            progress(bytes / size);
+            controller.enqueue(chunk);
+          }
+        }));
+      }
+      body = body.pipeThrough(new DecompressionStream('gzip'));
+    }
+    return new Response(body,{headers:{'Content-Type':type}});
+  }
+  async function prepareGzip() {
+    if (!config.frameworkUrl.endsWith('.gz')) return;
+    const framework = await request(config.frameworkUrl);
+    const native = framework.headers.has('Content-Encoding');
+    const js = await unpack(framework,'text/javascript').blob();
+    if (!native) {
+      let dataProgress = 0, codeProgress = 0;
+      const report = () => advance(.73*(.36*dataProgress+.64*codeProgress));
+      const data = request(config.dataUrl).then(r =>
+        unpack(r,'application/octet-stream',p => { dataProgress=p; report(); }).blob());
+      const code = request(config.codeUrl).then(r => {
+        const wasm = unpack(r,'application/wasm',p => { codeProgress=p; report(); });
+        return WebAssembly.compileStreaming ? WebAssembly.compileStreaming(wasm)
+          : wasm.arrayBuffer().then(bytes => WebAssembly.compile(bytes));
+      });
+      // Compile directly from the decompression stream, without a second WASM download.
+      const [payload,module] = await Promise.all([data,code]);
+      config.dataUrl = blobUrl(payload);
+      config.instantiateWasm = (imports,receive) => {
+        WebAssembly.instantiate(module,imports).then(instance => receive(instance,module)).catch(fail);
+        return {};
       };
-
-      // By default, Unity keeps WebGL canvas render target size matched with
-      // the DOM size of the canvas element (scaled by window.devicePixelRatio)
-      // Set this to false if you want to decouple this synchronization from
-      // happening inside the engine, and you would instead like to size up
-      // the canvas DOM size and WebGL render target sizes yourself.
-      // config.matchWebGLToCanvasSize = false;
-
-      // If you would like all file writes inside Unity Application.persistentDataPath
-      // directory to automatically persist so that the contents are remembered when
-      // the user revisits the site the next time, uncomment the following line:
-      // config.autoSyncPersistentDataPath = true;
-      // This autosyncing is currently not the default behavior to avoid regressing
-      // existing user projects that might rely on the earlier manual
-      // JS_FileSystem_Sync() behavior, but in future Unity version, this will be
-      // expected to change.
-
-      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
-        // Mobile device style: fill the whole browser client area with the game canvas:
-
-        var meta = document.createElement('meta');
-        meta.name = 'viewport';
-        meta.content = 'width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes';
-        document.getElementsByTagName('head')[0].appendChild(meta);
-        document.querySelector("#unity-container").className = "unity-mobile";
-        canvas.className = "unity-mobile";
-
-        // To lower canvas resolution on mobile devices to gain some
-        // performance, uncomment the following line:
-        // config.devicePixelRatio = 1;
-
-
-      } else {
-        // Desktop style: Render the game canvas container in a window that can be maximized to fullscreen:
-        fullscreenContainer.style.width = "960px";
-        fullscreenContainer.style.height = "600px";
-      }
-
-
-      var script = document.createElement("script");
-      script.src = loaderUrl;
-      script.onload = () => {
-        const loadingContainer = document.querySelector("#unity-loading-container");
-        const progressBarFull = document.querySelector("#unity-progress-bar-full");
-
-        // Download a gzip-compressed build file, decompress it in the browser and return a
-        // blob: URL with the given MIME type. If the server already decompressed it
-        // (Content-Encoding: gzip), the bytes are used as they are.
-        async function loadGzipAsBlobUrl(url, mimeType) {
-          const res = await fetch(url);
-          if (!res.ok) {
-            throw new Error("Failed to download " + url + ": HTTP " + res.status + " " + res.statusText);
-          }
-          let bytes = new Uint8Array(await res.arrayBuffer());
-          const isGzip = bytes.length > 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
-          if (isGzip) {
-            if (typeof DecompressionStream === "undefined") {
-              throw new Error("This browser does not support DecompressionStream, which is required to unpack " + url + ". Please update your browser.");
-            }
-            const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-            bytes = new Uint8Array(await new Response(stream).arrayBuffer());
-          }
-          return URL.createObjectURL(new Blob([bytes], { type: mimeType }));
-        }
-
-        (async () => {
-          const blobUrls = await Promise.all([
-            loadGzipAsBlobUrl(config.dataUrl, "application/octet-stream"),
-            loadGzipAsBlobUrl(config.frameworkUrl, "text/javascript"),
-            loadGzipAsBlobUrl(config.codeUrl, "application/wasm"),
-          ]);
-          config.dataUrl = blobUrls[0];
-          config.frameworkUrl = blobUrls[1];
-          config.codeUrl = blobUrls[2];
-          try {
-          const unityPromise = createUnityInstance(canvas, config, (progress) => {
-          if (progress < 1) {
-            loadingContainer.style.display = "block";
-            progressBarFull.style.width = 100 * progress + "%";
-          } else {
-            loadingContainer.style.display = "none";
-          }
-          });
-          unityPromise.then((unityInstance) => {
-                document.querySelector("#unity-fullscreen-button").onclick = () => {
-                  unityInstance.SetFullscreen(1);
-                };
-
-              }).catch((message) => {
-                alert(message);
-              });
-          try { await unityPromise; } catch (_) { /* already reported by the .catch above */ }
-          } finally {
-            blobUrls.forEach((u) => URL.revokeObjectURL(u));
-          }
-        })().catch((message) => {
-          alert(message);
-        });
-            };
-
-      document.body.appendChild(script);
-
-    </script>
-  </body>
+    }
+    config.frameworkUrl = blobUrl(js);
+  }
+  const loader = new Promise((resolve,reject) => {
+    const script = document.createElement('script');
+    script.onload = resolve;
+    script.onerror = () => reject(Error('Game loader unavailable'));
+    script.src = "Build/WebGL.loader.js";
+    document.head.appendChild(script);
+  });
+  Promise.all([loader, prepareGzip()])
+    .then(() => createUnityInstance(canvas,config,p => advance(.78*p)))
+    .catch(fail)
+    .finally(() => blobs.forEach(url => URL.revokeObjectURL(url)));
+  </script>
+</body>
 </html>
