@@ -6,7 +6,6 @@
     <title>Unity Web Player | Magic Ball</title>
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
     <link rel="stylesheet" href="TemplateData/style.css">
-  <script src="TemplateData/profiler.js"></script>
   </head>
   <body>
     <div id="unity-container" class="unity-desktop">
@@ -61,11 +60,12 @@
       var loaderUrl = buildUrl + "/WebGL.loader.js";
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/WebGL.data",
-        frameworkUrl: buildUrl + "/WebGL.framework.js",
-        // WebGL.wasm is stored gzipped as Build/WebGL.wasm.gz (GitHub 100 MB file limit);
-        // it is decompressed below and codeUrl is set to a blob: URL before startup.
-        codeUrl: "",
+        // This build is gzip-compressed by Unity (Build/*.gz). GitHub Pages serves .gz files
+        // without "Content-Encoding: gzip", so the files are decompressed in the browser below
+        // and the URLs are replaced with blob: URLs before startup.
+        dataUrl: buildUrl + "/WebGL.data.gz",
+        frameworkUrl: buildUrl + "/WebGL.framework.js.gz",
+        codeUrl: buildUrl + "/WebGL.wasm.gz",
         streamingAssetsUrl: "StreamingAssets",
 
         // If you have a custom web site structure, or want to place multiple Unity build instances on the same page,
@@ -129,30 +129,35 @@
         const loadingContainer = document.querySelector("#unity-loading-container");
         const progressBarFull = document.querySelector("#unity-progress-bar-full");
 
-        // Load the gzipped WebAssembly (Build/WebGL.wasm.gz), decompress it in the browser
-        // and hand it to Unity as a blob: URL.
-        (async () => {
-          const gzUrl = buildUrl + "/WebGL.wasm.gz";
-          const res = await fetch(gzUrl);
+        // Download a gzip-compressed build file, decompress it in the browser and return a
+        // blob: URL with the given MIME type. If the server already decompressed it
+        // (Content-Encoding: gzip), the bytes are used as they are.
+        async function loadGzipAsBlobUrl(url, mimeType) {
+          const res = await fetch(url);
           if (!res.ok) {
-            throw new Error("Failed to download " + gzUrl + ": HTTP " + res.status + " " + res.statusText);
+            throw new Error("Failed to download " + url + ": HTTP " + res.status + " " + res.statusText);
           }
           let bytes = new Uint8Array(await res.arrayBuffer());
-          // Normally the .gz arrives as-is; if a server/proxy already decoded Content-Encoding: gzip, skip.
           const isGzip = bytes.length > 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
           if (isGzip) {
             if (typeof DecompressionStream === "undefined") {
-              throw new Error("This browser does not support DecompressionStream, which is required to unpack " + gzUrl + ". Please update your browser.");
+              throw new Error("This browser does not support DecompressionStream, which is required to unpack " + url + ". Please update your browser.");
             }
             const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
             bytes = new Uint8Array(await new Response(stream).arrayBuffer());
           }
-          const isWasm = bytes.length > 4 && bytes[0] === 0x00 && bytes[1] === 0x61 && bytes[2] === 0x73 && bytes[3] === 0x6d;
-          if (!isWasm) {
-            throw new Error(gzUrl + " did not contain a valid WebAssembly module after loading.");
-          }
-          const blobUrl = URL.createObjectURL(new Blob([bytes], { type: "application/wasm" }));
-          config.codeUrl = blobUrl;
+          return URL.createObjectURL(new Blob([bytes], { type: mimeType }));
+        }
+
+        (async () => {
+          const blobUrls = await Promise.all([
+            loadGzipAsBlobUrl(config.dataUrl, "application/octet-stream"),
+            loadGzipAsBlobUrl(config.frameworkUrl, "text/javascript"),
+            loadGzipAsBlobUrl(config.codeUrl, "application/wasm"),
+          ]);
+          config.dataUrl = blobUrls[0];
+          config.frameworkUrl = blobUrls[1];
+          config.codeUrl = blobUrls[2];
           try {
           const unityPromise = createUnityInstance(canvas, config, (progress) => {
           if (progress < 1) {
@@ -167,47 +172,12 @@
                   unityInstance.SetFullscreen(1);
                 };
 
-                var profile = unityProfiler.createButton(unityInstance);
-                profile.style.marginLeft = '5px';
-                document.querySelector("#unity-build-title").appendChild(profile);
-
-                // Unloading web content from DOM so that browser GC can run can be tricky to get right.
-                // This code snippet shows how to correctly implement a Unity content Unload mechanism to a web page.
-
-                // Unloading Unity content enables a web page to reclaim the memory used by Unity, e.g. for
-                // the purpose of later loading another Unity content instance on the _same_ web page.
-
-                // When using this functionality, take caution to carefully make sure to clear all JavaScript code,
-                // DOM element and event handler references to the old content you may have retained, or
-                // otherwise the browser's garbage collector will be unable to reclaim the old page.
-
-                // N.b. Unity content does _not_ need to be manually unloaded when the user is navigating away from
-                // the current page to another web page. The browser will take care to clear memory of old visited
-                // pages automatically. This functionality is only needed if you want to switch between loading
-                // multiple Unity builds on a single web page.
-                var quit = document.createElement("button");
-                quit.style = "margin-left: 5px; background-color: lightgray; border: none; padding: 5px; cursor: pointer";
-                quit.innerHTML = "Unload";
-                document.querySelector("#unity-build-title").appendChild(quit);
-                quit.onclick = () => {
-                  // Quit Unity application execution
-                  unityInstance.Quit().then(() => {
-                    unityProfiler.shutDown();
-                    // Remove DOM elements from the page so GC can run
-                    document.querySelector("#unity-container").remove();
-                    canvas = null;
-                    fullscreenContainer = null;
-                    // Remover script elements from the page so GC can run
-                    script.remove();
-                    script = null;
-                  });
-                };
               }).catch((message) => {
                 alert(message);
               });
           try { await unityPromise; } catch (_) { /* already reported by the .catch above */ }
           } finally {
-            URL.revokeObjectURL(blobUrl);
+            blobUrls.forEach((u) => URL.revokeObjectURL(u));
           }
         })().catch((message) => {
           alert(message);
