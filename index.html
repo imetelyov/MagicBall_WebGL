@@ -3,46 +3,61 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=contain">
-  <meta name="theme-color" content="#050719">
+  <meta name="theme-color" content="#02030a">
   <title>Magic Ball</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle fill='%23131640' stroke='%239a9bea' stroke-width='2' cx='24' cy='24' r='22'/%3E%3Cpath fill='%23fae0bb' d='M24 5Q26 22 40 24Q26 26 24 43Q22 26 8 24Q22 22 24 5'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-750 -750 1500 1500'%3E%3Ccircle r='720' fill='%23090d22' stroke='%237e88d0' stroke-width='60'/%3E%3Ccircle r='510' fill='%23f3f2ee'/%3E%3Cpath transform='scale(1.29)' fill='%23050714' fill-rule='evenodd' d='M-83 -263H83L144 -202V-46L109.5 -11.5 160 39V209L93 276H-93L-160 209V39L-109.5 -11.5 -144 -46V-202Z M-43 -190H43L72 -161V-87L43 -58H-43L-72 -87V-161Z M-51 48H51L83 80V168L51 200H-51L-83 168V80Z'/%3E%3C/svg%3E">
+  <link rel="preload" as="font" type="font/woff" crossorigin href="MBJost-Book.woff">
   <link rel="preload" as="script" href="Build/WebGL.loader.js">
   <link rel="preload" as="fetch" crossorigin href="Build/WebGL.wasm.gz">
   <style>
-    * { box-sizing: border-box }
+    @font-face {
+      font-family:"MB Jost";
+      src:url("MBJost-Book.woff") format("woff");
+      font-weight:400;
+      font-display:block;
+    }
+    * { box-sizing:border-box }
     html, body, #unity-canvas, #launch { margin:0; width:100%; height:100%; overflow:hidden }
-    html { background:#050719; color-scheme:dark }
-    body { font: 15px/1.45 system-ui, sans-serif; color:#efeefe; user-select:none; -webkit-user-select:none }
-    #unity-canvas { display:block; outline:0; touch-action:none; background:#050719 }
+    html { background:#02030a; color-scheme:dark }
+    body { font:16px/1.4 "MB Jost",sans-serif; color:#f1f3ff; user-select:none; -webkit-user-select:none }
+    #unity-canvas { display:block; outline:0; touch-action:none; background:#02030a }
     #launch {
       position:fixed; inset:0; z-index:2; display:grid; place-items:center; text-align:center;
-      background:radial-gradient(ellipse at 50% 43%, #212051 0%, #0a102d 37%, #050719 68%, #020410);
+      background:
+        radial-gradient(ellipse 69% 30% at 29% 42%,#0e298355,transparent 85%),
+        radial-gradient(ellipse 51% 29% at 81% 51%,#3f25803f,transparent 85%),
+        radial-gradient(ellipse at 50% 44%,#0a1542 0%,#040a1e 42%,#02030b 72%,#010207);
       transition:opacity .24s ease .08s;
     }
     #launch.out { opacity:0 }
     #launch.out main { opacity:0; transition:opacity .11s ease-out }
-    .sky { position:absolute; inset:0; width:100%; height:100%; opacity:.66 }
-    main { position:relative; width:min(310px,90vw); display:flex; flex-direction:column; align-items:center }
-    .orb { width:clamp(125px,min(63vw,35vh),290px); overflow:visible; animation:float 6s ease-in-out infinite }
-    .star { transform-origin:120px 120px; animation:shine 3s ease-in-out infinite alternate }
-    .orbit { transform-origin:120px 120px; animation:orbit 22s linear infinite }
-    h1 { font:400 clamp(20px,5.8vw,27px)/1.2 Georgia,"Times New Roman",serif; text-transform:uppercase;
-      letter-spacing:.22em; padding-left:.22em; margin:clamp(8px,2vh,22px) 0 0; color:#fff1d7 }
-    .rail { position:relative; width:73%; height:3px; margin:clamp(16px,4.2vh,38px) auto 0; border-radius:3px; background:#b7c7fc32 }
+    .sky { position:absolute; inset:0; width:100%; height:100% }
+    main { position:relative; width:min(334px,90vw); display:flex; flex-direction:column; align-items:center }
+    .orb { display:block; width:min(59vw,35vh,282px); height:auto; overflow:visible }
+    /* The diameter, chamfers and two counters follow Paint() in Lacquer.shader. */
+    .eight { transform-box:fill-box; transform-origin:50% 50%; animation:pulse 2.16s ease-in-out infinite }
+    @keyframes pulse {
+      0%,100% { transform:scale(.93); opacity:.95 }
+      50% { transform:scale(1.105); opacity:1 }
+    }
+    h1 { font:400 clamp(22px,6.1vw,29px)/1.15 "MB Jost",sans-serif; text-transform:uppercase;
+      letter-spacing:.17em; padding-left:.17em; margin:clamp(12px,3vh,29px) 0 0; color:#f0f2ff }
+    .rail { position:relative; width:min(58vw,221px); height:3px; margin:clamp(17px,3.6vh,32px) auto 0;
+      border-radius:3px; background:#b7c7fc26 }
     #progress { position:absolute; inset:0; transform-origin:left; transform:scaleX(0);
-      background:linear-gradient(90deg,#8377ef,#babaff,#ffe8b4); border-radius:inherit; transition:transform .32s ease-out }
+      background:linear-gradient(90deg,#7068df,#8eacff,#cbdcff); border-radius:inherit; transition:transform .32s ease-out }
     .rail::after { content:""; position:absolute; inset:0 76% 0 0; border-radius:3px;
-      background:linear-gradient(90deg,transparent,#fff7df,transparent); animation:light 2.1s ease-in-out infinite }
-    #status { margin:16px 0 0; color:#ccd1ed; font-size:14px; letter-spacing:.02em; min-height:2.9em }
-    button { font:inherit; color:inherit; border:none; background:#514d99; padding:11px 21px; border-radius:10px; cursor:pointer }
+      background:linear-gradient(90deg,transparent,#e0eaff,transparent); animation:light 2.16s ease-in-out infinite }
+    @keyframes light { from { transform:translateX(0); opacity:0 } 50% { opacity:.9 } to { transform:translateX(316%); opacity:0 } }
+    #status { margin:14px 0 0; color:#c5cce7; font-size:16px; letter-spacing:.015em; min-height:2.8em }
+    button { font:inherit; color:inherit; border:0; background:#444d88; padding:11px 22px; border-radius:9px; cursor:pointer }
     #expand { position:fixed; right:14px; top:14px; width:40px; height:40px; padding:10px; background:#ffffff12 }
     #expand:hover { background:#ffffff25 }
     @media (pointer:coarse), (max-width:600px), (display-mode:fullscreen) { #expand { display:none } }
-    @media (max-height:400px) { .orb { width:30vh } #status { margin-top:8px } }
-    @keyframes orbit { to { transform:rotate(360deg) } }
-    @keyframes float { 50% { transform:translateY(-6px) } }
-    @keyframes shine { from { opacity:.68; transform:scale(.89) } to { transform:scale(1.07) } }
-    @keyframes light { from { transform:translateX(0); opacity:0 } 50% { opacity:1 } to { transform:translateX(320%); opacity:0 } }
+    @media (max-height:430px) {
+      .orb { width:32vh } #status { margin-top:8px; min-height:1.6em } h1 { font-size:20px; margin-top:8px }
+      .rail { margin-top:13px }
+    }
   </style>
 </head>
 <body>
@@ -52,42 +67,56 @@
   </button>
   <div id="launch">
     <svg class="sky" aria-hidden="true">
-      <pattern id="dust" width="373" height="301" patternUnits="userSpaceOnUse" fill="#b7c2ff">
-        <circle cx="37" cy="65" r=".85"/><circle cx="241" cy="15" r=".65"/><circle cx="198" cy="235" r=".9"/>
-        <circle cx="92" cy="274" r=".6"/><circle cx="262" cy="131" r=".8"/><circle cx="351" cy="200" r=".6"/>
-        <path fill="#ffe3a8" d="M117 147l.8 3 3 .8-3 .8-.8 3-.8-3-3-.8 3-.8z"/>
+      <pattern id="dust" width="331" height="271" patternUnits="userSpaceOnUse" fill="#b6ccff">
+        <g opacity=".52">
+          <circle cx="28" cy="62" r=".7"/><circle cx="206" cy="24" r=".55"/><circle cx="289" cy="194" r=".85"/>
+          <circle cx="161" cy="190" r=".63"/><circle cx="102" cy="123" r=".85"/><circle cx="43" cy="229" r=".7"/>
+        </g>
+        <g opacity=".26">
+          <circle cx="143" cy="13" r=".7"/><circle cx="64" cy="97" r=".6"/><circle cx="263" cy="56" r=".7"/>
+          <circle cx="126" cy="153" r=".9"/><circle cx="105" cy="248" r=".6"/><circle cx="274" cy="228" r=".8"/>
+          <circle cx="223" cy="117" r=".75"/><circle cx="16" cy="156" r=".5"/><circle cx="304" cy="148" r=".65"/>
+        </g>
       </pattern>
       <rect width="100%" height="100%" fill="url(#dust)"/>
     </svg>
     <main>
-      <svg class="orb" viewBox="0 0 240 240" fill="none" aria-hidden="true">
+      <svg class="orb" viewBox="-900 -900 1800 1800" fill="none" aria-hidden="true">
         <defs>
-          <radialGradient id="glass" cx=".46" cy=".46" r=".56">
-            <stop stop-color="#3c326e"/><stop offset=".38" stop-color="#1f1c53"/><stop offset=".7" stop-color="#080c2d"/>
-            <stop offset=".87" stop-color="#20215a"/><stop offset=".96" stop-color="#7874d3"/><stop offset="1" stop-color="#cbc3ff"/>
+          <radialGradient id="lacquer">
+            <stop stop-color="#010207"/><stop offset=".58" stop-color="#020309"/>
+            <stop offset=".78" stop-color="#080b1b"/><stop offset=".91" stop-color="#131839"/>
+            <stop offset=".982" stop-color="#282d69"/><stop offset="1" stop-color="#515aa4"/>
           </radialGradient>
-          <linearGradient id="rim" x1="0" y1="0" x2=".6" y2="1">
-            <stop stop-color="#e6eaff"/><stop offset=".52" stop-color="#8e94ff" stop-opacity=".36"/><stop offset="1" stop-color="#cabfff"/>
+          <radialGradient id="crown" cx=".43" cy="-.06" r=".67">
+            <stop stop-color="#849ac7" stop-opacity=".68"/><stop offset=".48" stop-color="#4d6091" stop-opacity=".32"/>
+            <stop offset=".95" stop-color="#273252" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="violet" cx=".93" cy=".925" r=".51">
+            <stop stop-color="#9773fc" stop-opacity=".9"/><stop offset=".38" stop-color="#563caa" stop-opacity=".47"/>
+            <stop offset="1" stop-color="#3d2391" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="pearl" cx=".28" cy=".2" r=".86">
+            <stop stop-color="#fffef9"/><stop offset=".55" stop-color="#eeede8"/><stop offset="1" stop-color="#cdced2"/>
+          </radialGradient>
+          <linearGradient id="glint" x1="0" y1="0" x2="1" y2="1">
+            <stop stop-color="#9dbdf6" stop-opacity=".25"/><stop offset=".45" stop-color="#accfff"/>
+            <stop offset="1" stop-color="#859aff" stop-opacity="0"/>
           </linearGradient>
-          <radialGradient id="haze"><stop stop-color="#8579f6" stop-opacity=".56"/><stop offset="1" stop-color="#766aff" stop-opacity="0"/></radialGradient>
+          <filter id="soft"><feGaussianBlur stdDeviation="36"/></filter>
+          <filter id="edge"><feGaussianBlur stdDeviation="7"/></filter>
         </defs>
-        <circle cx="120" cy="120" r="134" fill="url(#haze)"/>
-        <g class="orbit">
-          <circle cx="120" cy="120" r="100" stroke="#afaafa" stroke-opacity=".35" stroke-width=".75"/>
-          <circle cx="120" cy="120" r="108" stroke="#afaafa" stroke-opacity=".56" stroke-dasharray="1 11.1"/>
-          <circle cx="120" cy="20" r="3.1" fill="#ffdfa3"/><circle cx="120" cy="220" r="2.4" fill="#b6c6ff"/>
-        </g>
-        <ellipse cx="120" cy="120" rx="125" ry="30" transform="rotate(-20 120 120)" stroke="#dfccff" opacity=".34"/>
-        <circle cx="120" cy="120" r="81" fill="url(#glass)" stroke="url(#rim)" stroke-width="1.6"/>
-        <path fill="#dbdeff" opacity=".75" d="M54 98Q72 49 123 49Q74 57 54 98"/>
-        <path fill="#98a4ff" opacity=".61" d="M182 149Q160 195 107 188Q158 186 182 149"/>
-        <path d="M-5 120a125 30 0 0 0 250 0" transform="rotate(-20 120 120)" stroke="url(#rim)" stroke-width="1.1"/>
-        <g class="star" fill="#ffe9b8">
-          <circle cx="120" cy="120" r="30" stroke="#ffe9b8" stroke-width=".7" fill="none" opacity=".45"/>
-          <path d="M120 72C124 112 125 115 154 120C125 125 124 128 120 168C116 128 115 125 86 120C115 115 116 112 120 72Z"/>
-          <path d="M96 96L144 144M96 144L144 96" stroke="#ffe9b8"/>
-          <circle cx="120" cy="120" r="4" fill="#fff"/>
-        </g>
+        <circle r="840" fill="url(#lacquer)"/>
+        <circle r="840" fill="url(#crown)"/>
+        <circle r="840" fill="url(#violet)"/>
+        <circle r="837" stroke="#b3c2ff" stroke-width="5" opacity=".26"/>
+        <path d="M345 -696Q785 -485 783 78Q761 -447 345 -696" fill="url(#glint)" opacity=".9" filter="url(#edge)"/>
+        <path d="M-374 688Q-136 797 125 746Q-126 816 -374 688" fill="#7b98fc" opacity=".4" filter="url(#edge)"/>
+        <path d="M-539 -230Q-452 -428 -215 -531L-160 -395Q-352 -327 -410 -162Z" fill="#d9e7ff" opacity=".38" filter="url(#soft)"/>
+        <path d="M-485 -264Q-404 -417 -226 -492L-202 -442Q-360 -376 -449 -235Z" fill="#f7f9ff" opacity=".78" filter="url(#edge)"/>
+        <path d="M-396 -446Q-299 -531 -165 -567" stroke="#dae6ff" opacity=".61" stroke-width="10" stroke-linecap="round"/>
+        <circle r="425" fill="url(#pearl)"/>
+        <path class="eight" fill="#050714" fill-rule="evenodd" d="M-83 -263H83L144 -202V-46L109.5 -11.5 160 39V209L93 276H-93L-160 209V39L-109.5 -11.5 -144 -46V-202Z M-43 -190H43L72 -161V-87L43 -58H-43L-72 -87V-161Z M-51 48H51L83 80V168L51 200H-51L-83 168V80Z"/>
       </svg>
       <h1>Magic Ball</h1>
       <div class="rail" aria-hidden="true"><div id="progress"></div></div>
