@@ -20,6 +20,10 @@
     html, body, #unity-canvas, #launch { margin:0; width:100%; height:100%; overflow:hidden }
     html { background:#02030a; color-scheme:dark }
     body { font:16px/1.4 "MB Jost",sans-serif; color:#f1f3ff; user-select:none; -webkit-user-select:none }
+    body, #launch {
+      padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px)
+              env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+    }
     #unity-canvas { display:block; outline:0; touch-action:none; background:#02030a }
     #launch {
       position:fixed; inset:0; z-index:2; display:grid; place-items:center; text-align:center;
@@ -32,7 +36,7 @@
     #launch.out { opacity:0 }
     #launch.out main { opacity:0; transition:opacity .11s ease-out }
     .sky { position:absolute; inset:0; width:100%; height:100% }
-    main { position:relative; width:min(334px,90vw); display:flex; flex-direction:column; align-items:center }
+    main { position:relative; width:min(334px,90%); display:flex; flex-direction:column; align-items:center }
     .orb { display:block; width:min(59vw,35vh,282px); height:auto; overflow:visible }
     /* The diameter, chamfers and two counters follow Paint() in Lacquer.shader. */
     .eight { transform-box:fill-box; transform-origin:50% 50%; animation:pulse 2.16s ease-in-out infinite }
@@ -51,7 +55,8 @@
     @keyframes light { from { transform:translateX(0); opacity:0 } 50% { opacity:.9 } to { transform:translateX(316%); opacity:0 } }
     #status { margin:14px 0 0; color:#c5cce7; font-size:16px; letter-spacing:.015em; min-height:2.8em }
     button { font:inherit; color:inherit; border:0; background:#444d88; padding:11px 22px; border-radius:9px; cursor:pointer }
-    #expand { position:fixed; right:14px; top:14px; width:40px; height:40px; padding:10px; background:#ffffff12 }
+    #expand { position:fixed; right:calc(14px + env(safe-area-inset-right,0px)); top:calc(14px + env(safe-area-inset-top,0px));
+      width:44px; height:44px; padding:12px; background:#ffffff12 }
     #expand:hover { background:#ffffff25 }
     @media (pointer:coarse), (max-width:600px), (display-mode:fullscreen) { #expand { display:none } }
     @media (max-height:430px) {
@@ -126,6 +131,14 @@
   </div>
   <script>
   'use strict';
+  // Ask iOS to mix game sounds with other apps before Unity starts any media.
+  try {
+    const session = navigator.audioSession;
+    if (session) session.type = 'ambient';
+  } catch {
+    // A restricted web view can deny the change. Keep its default audio policy.
+  }
+
   const messages = {
     en: ['Loading game…','Starting game…','Preparing your ball…','Ready','Could not load the game','Try again','Full screen'],
     ru: ['Загружаем игру…','Запускаем игру…','Готовим ваш шар…','Всё готово','Не удалось загрузить игру','Попробовать снова','На весь экран'],
