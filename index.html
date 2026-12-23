@@ -45,6 +45,26 @@
     body > div > input + button, body > div > textarea + button {
       background:#ffdfa5 !important; color:#221b11; font:500 17px/1.3 "MB Jost",system-ui,sans-serif;
     }
+    /* Unity inserts and focuses its textarea in one call. Position it before
+       focus so Safari never needs to reveal a control at the bottom of the page. */
+    body > div:is(.mb-list,:has(>textarea)) {
+      --list-top:min(var(--list-y,80px),max(0px,calc(var(--visible-h,100vh) - 108px)));
+      --list-visible:min(var(--list-h,50vh),calc(var(--visible-h,100vh) - var(--list-top) - 6px));
+      top:var(--list-top) !important; bottom:auto !important; left:var(--list-x,12px) !important;
+      width:var(--list-w,calc(100% - 24px)) !important; height:var(--list-h,50vh);
+      background:#222 !important; border:0 !important; overflow:hidden;
+      transform:translateY(var(--list-pan,0px)); box-shadow:inset 0 0 0 1px #76757d;
+    }
+    body > div > textarea {
+      display:block; width:100% !important; height:max(44px,calc(var(--list-visible) - 52px)) !important;
+      padding:9px 12px !important; background:transparent; line-height:1.4; touch-action:pan-y;
+      overflow-y:auto; resize:none; white-space:pre-wrap; overflow-wrap:anywhere;
+    }
+    body > div > textarea + button {
+      position:static !important; display:block; margin:4px 6px 4px auto !important;
+      width:70px !important; height:44px !important; touch-action:manipulation;
+    }
+    #unity-canvas { translate:0 var(--list-pan,0px); }
     /* Fixed HTML editor. It overlays the player without changing canvas or panel height. */
     #mb-edit { position:fixed; inset:0; z-index:4; margin:0; touch-action:manipulation }
     #mb-edit[hidden] { display:none }
@@ -228,6 +248,14 @@
     }
   });
   window.magicBallEditor = {
+    listBounds(x,y,w,h) {
+      const style = document.documentElement.style;
+      const width = canvas.clientWidth, height = canvas.clientHeight;
+      style.setProperty('--list-x', Math.round(x * width) + 'px');
+      style.setProperty('--list-y', Math.round(y * height) + 'px');
+      style.setProperty('--list-w', Math.round(w * width) + 'px');
+      style.setProperty('--list-h', Math.round(h * height) + 'px');
+    },
     open(value,prompt) {
       if (!editor.hidden) return false;
       editResult = 0;
@@ -257,9 +285,17 @@
     root.classList.toggle('zoomed',zoomed);
     const field = editor.hidden ? document.querySelector('body > div > input, body > div > textarea') : entry;
     const top = zoomed ? 0 : Math.max(0,viewport.offsetTop);
-    // Only the text bar follows the IME. Offsetting the canvas as well causes a second jump.
-    // Restore scroll after Safari has dismissed the keyboard, keeping pinch recovery available.
-    if (field) {
+    // Some mobile browsers pan the visual viewport to the caret. Keep the list
+    // and its canvas aligned through that pan and the following keyboard dismissal.
+    const list = field && field.tagName === 'TEXTAREA';
+    if (list || root.style.getPropertyValue('--list-pan')) {
+      if (!zoomed && top && (list || !field)) root.style.setProperty('--list-pan', top + 'px');
+      else root.style.removeProperty('--list-pan');
+    }
+    if (list) {
+      field.parentElement.classList.add('mb-list');
+      root.style.setProperty('--visible-h', Math.round(viewport.height) + 'px');
+    } else if (field) {
       const covered = zoomed ? 0 : Math.max(0,root.clientHeight - viewport.height - top);
       field.parentElement.style.bottom = Math.round(covered) + 'px';
     } else if (!zoomed && (window.scrollX || window.scrollY)) {
