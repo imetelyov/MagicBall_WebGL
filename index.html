@@ -66,6 +66,7 @@
     }
     #unity-canvas { translate:0 var(--list-pan,0px); }
     /* Fixed HTML editor. It overlays the player without changing canvas or panel height. */
+    input::selection, textarea::selection { color:#fff; background-color:#315e94 }
     #mb-edit { position:fixed; inset:0; z-index:4; margin:0; touch-action:manipulation }
     #mb-edit[hidden] { display:none }
     #mb-bar {
@@ -89,10 +90,13 @@
         radial-gradient(ellipse 69% 30% at 29% 42%,#0e298355,transparent 85%),
         radial-gradient(ellipse 51% 29% at 81% 51%,#3f25803f,transparent 85%),
         radial-gradient(ellipse at 50% 44%,#0a1542 0%,#040a1e 42%,#02030b 72%,#010207);
-      transition:opacity .24s ease .08s;
+      transition:opacity .19s ease .13s;
     }
     #launch.out { opacity:0 }
-    #launch.out main { opacity:0; transition:opacity .11s ease-out }
+    /* Complete the last segment before fading, within the same 320 ms hand-off. */
+    #launch.out main { opacity:0; transition:opacity .11s ease-out .12s }
+    #launch.complete #progress { transition-duration:.075s }
+    #launch.complete .rail::after { animation:none; opacity:0 }
     .sky { position:absolute; inset:0; width:100%; height:100% }
     main { position:relative; width:min(334px,90%); display:flex; flex-direction:column; align-items:center }
     .orb { display:block; width:min(59vw,35vh,282px); height:auto; overflow:visible }
@@ -353,6 +357,7 @@
     stage = value;
     performance.mark(['','ball-bootstrap','ball-scene','ball-rendered'][stage]);
     retry.hidden = true;
+    if (stage === 3) cover.classList.add('complete');
     advance([0,.81,.9,1][stage]);
     if (stage < 3) label.textContent = labels[stage];
     if (stage === 1) {
