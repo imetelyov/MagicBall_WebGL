@@ -215,9 +215,36 @@
     it: ['Caricamento…','Avvio…','Preparazione della sfera…','Pronto','Caricamento non riuscito','Riprova','Schermo intero'],
     es: ['Cargando el juego…','Iniciando…','Preparando tu bola…','Listo','Error al cargar el juego','Reintentar','Pantalla completa'],
     pt: ['Carregando o jogo…','Iniciando…','Preparando sua bola…','Pronto','Falha ao carregar o jogo','Tentar novamente','Tela cheia'],
-    tr: ['Oyun yükleniyor…','Başlatılıyor…','Küren hazırlanıyor…','Hazır','Oyun yüklenemedi','Tekrar dene','Tam ekran']
+    tr: ['Oyun yükleniyor…','Başlatılıyor…','Küren hazırlanıyor…','Hazır','Oyun yüklenemedi','Tekrar dene','Tam ekran'],
+    id: ['Memuat game…','Memulai game…','Menyiapkan bolamu…','Siap','Game gagal dimuat','Coba lagi','Layar penuh'],
+    ms: ['Memuatkan permainan…','Memulakan permainan…','Menyediakan bola anda…','Sedia','Permainan gagal dimuatkan','Cuba lagi','Skrin penuh'],
+    ca: ['Carregant el joc…','Iniciant el joc…','Preparant la teva bola…','A punt','No s’ha pogut carregar el joc','Torna-ho a provar','Pantalla completa'],
+    da: ['Indlæser spillet…','Starter spillet…','Klargør din kugle…','Klar','Spillet kunne ikke indlæses','Prøv igen','Fuld skærm'],
+    eu: ['Jokoa kargatzen…','Jokoa abiarazten…','Zure bola prestatzen…','Prest','Ezin izan da jokoa kargatu','Saiatu berriro','Pantaila osoa'],
+    fil: ['Nilo-load ang laro…','Sinisimulan ang laro…','Inihahanda ang iyong bola…','Handa na','Hindi ma-load ang laro','Subukan ulit','Buong screen'],
+    is: ['Hleð leiknum…','Ræsi leikinn…','Undirbý kúluna þína…','Tilbúið','Ekki tókst að hlaða leiknum','Reyna aftur','Allur skjárinn'],
+    nl: ['Spel laden…','Spel starten…','Je bal voorbereiden…','Klaar','Spel kon niet worden geladen','Opnieuw proberen','Volledig scherm'],
+    nb: ['Laster spillet…','Starter spillet…','Klargjør kulen din…','Klar','Kunne ikke laste spillet','Prøv igjen','Fullskjerm'],
+    sq: ['Po ngarkohet loja…','Po nis loja…','Po përgatitet topi yt…','Gati','Loja nuk u ngarkua','Provo sërish','Ekran i plotë'],
+    fi: ['Ladataan peliä…','Käynnistetään peliä…','Valmistellaan palloasi…','Valmis','Pelin lataaminen epäonnistui','Yritä uudelleen','Koko näyttö'],
+    sv: ['Laddar spelet…','Startar spelet…','Förbereder ditt klot…','Klar','Kunde inte ladda spelet','Försök igen','Helskärm'],
+    vi: ['Đang tải trò chơi…','Đang khởi động…','Đang chuẩn bị quả cầu…','Sẵn sàng','Không thể tải trò chơi','Thử lại','Toàn màn hình'],
+    bg: ['Зареждане на играта…','Стартиране на играта…','Подготвяме топката…','Готово','Играта не можа да се зареди','Опитай пак','Цял екран'],
+    kk: ['Ойын жүктелуде…','Ойын іске қосылуда…','Шар дайындалуда…','Дайын','Ойын жүктелмеді','Қайталау','Толық экран'],
+    uk: ['Завантажуємо гру…','Запускаємо гру…','Готуємо вашу кулю…','Готово','Не вдалося завантажити гру','Спробувати знову','На весь екран'],
+    ar: ['جارٍ تحميل اللعبة…','جارٍ بدء اللعبة…','جارٍ تجهيز كرتك…','جاهز','تعذّر تحميل اللعبة','حاول مجددًا','ملء الشاشة'],
+    hi: ['गेम लोड हो रहा है…','गेम शुरू हो रहा है…','आपकी गेंद तैयार हो रही है…','तैयार','गेम लोड नहीं हो सका','फिर कोशिश करें','फ़ुल स्क्रीन'],
+    th: ['กำลังโหลดเกม…','กำลังเริ่มเกม…','กำลังเตรียมลูกบอลของคุณ…','พร้อมแล้ว','โหลดเกมไม่สำเร็จ','ลองอีกครั้ง','เต็มหน้าจอ'],
+    ko: ['게임 불러오는 중…','게임 시작 중…','공을 준비하는 중…','준비 완료','게임을 불러올 수 없습니다','다시 시도','전체 화면'],
+    'zh-Hans': ['正在加载游戏…','正在启动游戏…','正在准备你的球…','准备就绪','无法加载游戏','重试','全屏'],
+    'zh-Hant': ['正在載入遊戲…','正在啟動遊戲…','正在準備你的球…','準備就緒','無法載入遊戲','再試一次','全螢幕'],
+    ja: ['ゲームを読み込み中…','ゲームを開始中…','ボールを準備中…','準備完了','ゲームを読み込めませんでした','もう一度試す','全画面']
   };
-  const lang = navigator.language.split('-')[0];
+  const parts = (navigator.language || 'en').toLowerCase().split(/[-_]/);
+  const base = parts[0];
+  const lang = base === 'zh'
+    ? (!parts.includes('hans') && parts.some(p => ['hant','tw','mo','hk'].includes(p)) ? 'zh-Hant' : 'zh-Hans')
+    : ({no:'nb',tl:'fil',in:'id'}[base] || base);
   const labels = messages[lang] || messages.en;
   document.documentElement.lang = messages[lang] ? lang : 'en';
   const canvas = document.getElementById('unity-canvas');
@@ -320,6 +347,10 @@
   },{passive:false});
   const cover = document.getElementById('launch');
   const label = document.getElementById('status');
+  if (lang === 'ar') {
+    label.dir = 'rtl';
+    entry.dir = 'rtl';
+  }
   const bar = document.getElementById('progress');
   const retry = document.getElementById('retry');
   const expand = document.getElementById('expand');
