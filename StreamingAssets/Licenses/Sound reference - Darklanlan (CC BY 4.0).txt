@@ -1,0 +1,11 @@
+IBM PS55 5551 boot sound
+Darklanlan, 6 June 2016
+https://commons.wikimedia.org/wiki/File:IBM_PS55_5551_boot_sound.ogg
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+The Matrix drive and completion effects use a new synthesis based on
+measurements of the timing, harmonics and frequency balance from 19 to
+25 seconds of this recording. The mechanical motions were shortened and
+the speaker tone was softened for playback during a prediction.
+The original audio is omitted.
