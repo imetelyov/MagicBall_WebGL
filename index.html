@@ -52,18 +52,34 @@
       --list-top:min(var(--list-y,80px),max(0px,calc(var(--visible-h,100vh) - 108px)));
       --list-visible:min(var(--list-h,50vh),calc(var(--visible-h,100vh) - var(--list-top) - 6px));
       top:var(--list-top) !important; bottom:auto !important; left:var(--list-x,12px) !important;
-      width:var(--list-w,calc(100% - 24px)) !important; height:var(--list-h,50vh);
+      width:var(--list-w,calc(100% - 24px)) !important; height:var(--list-visible) !important;
       background:#222 !important; border:0 !important; overflow:hidden;
       transform:translateY(var(--list-pan,0px)); box-shadow:inset 0 0 0 1px #76757d;
     }
     body > div > textarea {
       display:block; width:100% !important; height:max(44px,calc(var(--list-visible) - 52px)) !important;
-      padding:9px 12px !important; background:transparent; line-height:1.4; touch-action:pan-y;
+      padding:9px 10px 9px 35px !important; background:transparent; line-height:1.4; touch-action:pan-y;
       overflow-y:auto; resize:none; white-space:pre-wrap; overflow-wrap:anywhere;
     }
     body > div > textarea + button {
       position:static !important; display:block; margin:4px 6px 4px auto !important;
       width:70px !important; height:44px !important; touch-action:manipulation;
+    }
+    /* Match the native textarea's soft wraps. Only the small numbers are painted. */
+    .mb-numbers {
+      position:absolute; pointer-events:none; user-select:none; overflow:hidden; top:0; left:0;
+      white-space:pre-wrap; overflow-wrap:anywhere; color:transparent; text-align:left;
+    }
+    .mb-numbers span { position:relative; display:block }
+    .mb-numbers span::before {
+      position:absolute; left:-32px; width:24px; content:attr(data-n);
+      color:#a2a2af; font-size:11px; text-align:right; line-height:inherit;
+    }
+    .mb-numbers .duplicate::before { color:#f39b94 }
+    body > div.mb-tight > textarea { width:calc(100% - 56px) !important; height:100% !important }
+    body > div.mb-tight > textarea + button {
+      position:absolute !important; top:0; right:0; margin:0 !important; padding:0;
+      width:52px !important; height:100% !important; min-height:44px;
     }
     #unity-canvas { translate:0 var(--list-pan,0px); }
     /* Fixed HTML editor. It overlays the player without changing canvas or panel height. */
@@ -128,6 +144,12 @@
     @keyframes light { from { transform:translateX(0); opacity:0 } 50% { opacity:.9 } to { transform:translateX(316%); opacity:0 } }
     #status { margin:14px 0 0; color:#c5cce7; font-size:16px; letter-spacing:.015em; min-height:2.8em }
     button { font:inherit; color:inherit; border:0; background:#444d88; padding:11px 22px; border-radius:9px; cursor:pointer }
+    #retry { min-height:48px; margin-top:6px }
+    #launch.failed #status { min-height:0; line-height:1.32; margin:8px 0; text-align:center; white-space:pre-line }
+    @media (max-height:400px) {
+      #launch.failed .orb { width:min(24vh,82px) }
+      #launch.failed #status { font-size:15px; margin:6px 0 }
+    }
     #expand { position:fixed; right:calc(14px + env(safe-area-inset-right,0px)); top:calc(14px + env(safe-area-inset-top,0px));
       width:44px; height:44px; padding:12px; background:#ffffff12 }
     #expand:hover { background:#ffffff25 }
@@ -183,37 +205,37 @@
   }
 
   const messages = {
-    en: ['Loading game…','Starting game…','Preparing your ball…','Ready','Could not load the game','Try again','Full screen'],
-    ru: ['Загружаем игру…','Запускаем игру…','Готовим ваш шар…','Всё готово','Не удалось загрузить игру','Попробовать снова','На весь экран'],
-    fr: ['Chargement…','Démarrage…','Préparation de la boule…','Terminé','Échec du chargement','Réessayer','Plein écran'],
-    de: ['Spiel wird geladen…','Spiel startet…','Kugel wird vorbereitet…','Bereit','Laden fehlgeschlagen','Erneut versuchen','Vollbild'],
-    it: ['Caricamento…','Avvio…','Preparazione della sfera…','Pronto','Caricamento non riuscito','Riprova','Schermo intero'],
-    es: ['Cargando el juego…','Iniciando…','Preparando tu bola…','Listo','Error al cargar el juego','Reintentar','Pantalla completa'],
-    pt: ['Carregando o jogo…','Iniciando…','Preparando sua bola…','Pronto','Falha ao carregar o jogo','Tentar novamente','Tela cheia'],
-    tr: ['Oyun yükleniyor…','Başlatılıyor…','Küren hazırlanıyor…','Hazır','Oyun yüklenemedi','Tekrar dene','Tam ekran'],
-    id: ['Memuat game…','Memulai game…','Menyiapkan bolamu…','Siap','Game gagal dimuat','Coba lagi','Layar penuh'],
-    ms: ['Memuatkan permainan…','Memulakan permainan…','Menyediakan bola anda…','Sedia','Permainan gagal dimuatkan','Cuba lagi','Skrin penuh'],
-    ca: ['Carregant el joc…','Iniciant el joc…','Preparant la teva bola…','A punt','No s’ha pogut carregar el joc','Torna-ho a provar','Pantalla completa'],
-    da: ['Indlæser spillet…','Starter spillet…','Klargør din kugle…','Klar','Spillet kunne ikke indlæses','Prøv igen','Fuld skærm'],
-    eu: ['Jokoa kargatzen…','Jokoa abiarazten…','Zure bola prestatzen…','Prest','Ezin izan da jokoa kargatu','Saiatu berriro','Pantaila osoa'],
-    fil: ['Nilo-load ang laro…','Sinisimulan ang laro…','Inihahanda ang iyong bola…','Handa na','Hindi ma-load ang laro','Subukan ulit','Buong screen'],
-    is: ['Hleð leiknum…','Ræsi leikinn…','Undirbý kúluna þína…','Tilbúið','Ekki tókst að hlaða leiknum','Reyna aftur','Allur skjárinn'],
-    nl: ['Spel laden…','Spel starten…','Je bal voorbereiden…','Klaar','Spel kon niet worden geladen','Opnieuw proberen','Volledig scherm'],
-    nb: ['Laster spillet…','Starter spillet…','Klargjør kulen din…','Klar','Kunne ikke laste spillet','Prøv igjen','Fullskjerm'],
-    sq: ['Po ngarkohet loja…','Po nis loja…','Po përgatitet topi yt…','Gati','Loja nuk u ngarkua','Provo sërish','Ekran i plotë'],
-    fi: ['Ladataan peliä…','Käynnistetään peliä…','Valmistellaan palloasi…','Valmis','Pelin lataaminen epäonnistui','Yritä uudelleen','Koko näyttö'],
-    sv: ['Laddar spelet…','Startar spelet…','Förbereder ditt klot…','Klar','Kunde inte ladda spelet','Försök igen','Helskärm'],
-    vi: ['Đang tải trò chơi…','Đang khởi động…','Đang chuẩn bị quả cầu…','Sẵn sàng','Không thể tải trò chơi','Thử lại','Toàn màn hình'],
-    bg: ['Зареждане на играта…','Стартиране на играта…','Подготвяме топката…','Готово','Играта не можа да се зареди','Опитай пак','Цял екран'],
-    kk: ['Ойын жүктелуде…','Ойын іске қосылуда…','Шар дайындалуда…','Дайын','Ойын жүктелмеді','Қайталау','Толық экран'],
-    uk: ['Завантажуємо гру…','Запускаємо гру…','Готуємо вашу кулю…','Готово','Не вдалося завантажити гру','Спробувати знову','На весь екран'],
-    ar: ['جارٍ تحميل اللعبة…','جارٍ بدء اللعبة…','جارٍ تجهيز كرتك…','جاهز','تعذّر تحميل اللعبة','حاول مجددًا','ملء الشاشة'],
-    hi: ['गेम लोड हो रहा है…','गेम शुरू हो रहा है…','आपकी गेंद तैयार हो रही है…','तैयार','गेम लोड नहीं हो सका','फिर कोशिश करें','फ़ुल स्क्रीन'],
-    th: ['กำลังโหลดเกม…','กำลังเริ่มเกม…','กำลังเตรียมลูกบอลของคุณ…','พร้อมแล้ว','โหลดเกมไม่สำเร็จ','ลองอีกครั้ง','เต็มหน้าจอ'],
-    ko: ['게임 불러오는 중…','게임 시작 중…','공을 준비하는 중…','준비 완료','게임을 불러올 수 없습니다','다시 시도','전체 화면'],
-    'zh-Hans': ['正在加载游戏…','正在启动游戏…','正在准备你的球…','准备就绪','无法加载游戏','重试','全屏'],
-    'zh-Hant': ['正在載入遊戲…','正在啟動遊戲…','正在準備你的球…','準備就緒','無法載入遊戲','再試一次','全螢幕'],
-    ja: ['ゲームを読み込み中…','ゲームを開始中…','ボールを準備中…','準備完了','ゲームを読み込めませんでした','もう一度試す','全画面']
+    en: ['Loading game…','Starting game…','Preparing your ball…','Ready','Could not load the game','Try again','Full screen',"Check your connection or open the game in a new tab."],
+    ru: ['Загружаем игру…','Запускаем игру…','Готовим ваш шар…','Всё готово','Не удалось загрузить игру','Попробовать снова','На весь экран',"Проверьте соединение или откройте игру в новой вкладке."],
+    fr: ['Chargement…','Démarrage…','Préparation de la boule…','Terminé','Échec du chargement','Réessayer','Plein écran',"Vérifiez la connexion ou ouvrez le jeu dans un nouvel onglet."],
+    de: ['Spiel wird geladen…','Spiel startet…','Kugel wird vorbereitet…','Bereit','Laden fehlgeschlagen','Erneut versuchen','Vollbild',"Prüfe die Verbindung oder öffne das Spiel in einem neuen Tab."],
+    it: ['Caricamento…','Avvio…','Preparazione della sfera…','Pronto','Caricamento non riuscito','Riprova','Schermo intero',"Controlla la connessione o apri il gioco in una nuova scheda."],
+    es: ['Cargando el juego…','Iniciando…','Preparando tu bola…','Listo','Error al cargar el juego','Reintentar','Pantalla completa',"Revisa la conexión o abre el juego en otra pestaña."],
+    pt: ['Carregando o jogo…','Iniciando…','Preparando sua bola…','Pronto','Falha ao carregar o jogo','Tentar novamente','Tela cheia',"Confira a conexão ou abra o jogo em outra aba."],
+    tr: ['Oyun yükleniyor…','Başlatılıyor…','Küren hazırlanıyor…','Hazır','Oyun yüklenemedi','Tekrar dene','Tam ekran',"Bağlantını kontrol et veya oyunu yeni sekmede aç."],
+    id: ['Memuat game…','Memulai game…','Menyiapkan bolamu…','Siap','Game gagal dimuat','Coba lagi','Layar penuh',"Periksa koneksi atau buka game di tab baru."],
+    ms: ['Memuatkan permainan…','Memulakan permainan…','Menyediakan bola anda…','Sedia','Permainan gagal dimuatkan','Cuba lagi','Skrin penuh',"Semak sambungan atau buka permainan dalam tab baharu."],
+    ca: ['Carregant el joc…','Iniciant el joc…','Preparant la teva bola…','A punt','No s’ha pogut carregar el joc','Torna-ho a provar','Pantalla completa',"Comprova la connexió o obre el joc en una pestanya nova."],
+    da: ['Indlæser spillet…','Starter spillet…','Klargør din kugle…','Klar','Spillet kunne ikke indlæses','Prøv igen','Fuld skærm',"Tjek forbindelsen, eller åbn spillet i en ny fane."],
+    eu: ['Jokoa kargatzen…','Jokoa abiarazten…','Zure bola prestatzen…','Prest','Ezin izan da jokoa kargatu','Saiatu berriro','Pantaila osoa',"Egiaztatu konexioa edo ireki jokoa beste fitxa batean."],
+    fil: ['Nilo-load ang laro…','Sinisimulan ang laro…','Inihahanda ang iyong bola…','Handa na','Hindi ma-load ang laro','Subukan ulit','Buong screen',"Suriin ang koneksyon o buksan ang laro sa bagong tab."],
+    is: ['Hleð leiknum…','Ræsi leikinn…','Undirbý kúluna þína…','Tilbúið','Ekki tókst að hlaða leiknum','Reyna aftur','Allur skjárinn',"Athugaðu tenginguna eða opnaðu leikinn í nýjum flipa."],
+    nl: ['Spel laden…','Spel starten…','Je bal voorbereiden…','Klaar','Spel kon niet worden geladen','Opnieuw proberen','Volledig scherm',"Controleer je verbinding of open het spel in een nieuw tabblad."],
+    nb: ['Laster spillet…','Starter spillet…','Klargjør kulen din…','Klar','Kunne ikke laste spillet','Prøv igjen','Fullskjerm',"Sjekk tilkoblingen eller åpne spillet i en ny fane."],
+    sq: ['Po ngarkohet loja…','Po nis loja…','Po përgatitet topi yt…','Gati','Loja nuk u ngarkua','Provo sërish','Ekran i plotë',"Kontrollo lidhjen ose hape lojën në një skedë të re."],
+    fi: ['Ladataan peliä…','Käynnistetään peliä…','Valmistellaan palloasi…','Valmis','Pelin lataaminen epäonnistui','Yritä uudelleen','Koko näyttö',"Tarkista yhteys tai avaa peli uudella välilehdellä."],
+    sv: ['Laddar spelet…','Startar spelet…','Förbereder ditt klot…','Klar','Kunde inte ladda spelet','Försök igen','Helskärm',"Kontrollera anslutningen eller öppna spelet i en ny flik."],
+    vi: ['Đang tải trò chơi…','Đang khởi động…','Đang chuẩn bị quả cầu…','Sẵn sàng','Không thể tải trò chơi','Thử lại','Toàn màn hình',"Kiểm tra kết nối hoặc mở trò chơi trong thẻ mới."],
+    bg: ['Зареждане на играта…','Стартиране на играта…','Подготвяме топката…','Готово','Играта не можа да се зареди','Опитай пак','Цял екран',"Провери връзката или отвори играта в нов раздел."],
+    kk: ['Ойын жүктелуде…','Ойын іске қосылуда…','Шар дайындалуда…','Дайын','Ойын жүктелмеді','Қайталау','Толық экран',"Байланысты тексеріңіз немесе ойынды жаңа қойындыда ашыңыз."],
+    uk: ['Завантажуємо гру…','Запускаємо гру…','Готуємо вашу кулю…','Готово','Не вдалося завантажити гру','Спробувати знову','На весь екран',"Перевірте з’єднання або відкрийте гру в новій вкладці."],
+    ar: ['جارٍ تحميل اللعبة…','جارٍ بدء اللعبة…','جارٍ تجهيز كرتك…','جاهز','تعذّر تحميل اللعبة','حاول مجددًا','ملء الشاشة',"تحقق من الاتصال أو افتح اللعبة في علامة تبويب جديدة."],
+    hi: ['गेम लोड हो रहा है…','गेम शुरू हो रहा है…','आपकी गेंद तैयार हो रही है…','तैयार','गेम लोड नहीं हो सका','फिर कोशिश करें','फ़ुल स्क्रीन',"कनेक्शन जाँचें या गेम को नए टैब में खोलें।"],
+    th: ['กำลังโหลดเกม…','กำลังเริ่มเกม…','กำลังเตรียมลูกบอลของคุณ…','พร้อมแล้ว','โหลดเกมไม่สำเร็จ','ลองอีกครั้ง','เต็มหน้าจอ',"ตรวจสอบการเชื่อมต่อหรือเปิดเกมในแท็บใหม่"],
+    ko: ['게임 불러오는 중…','게임 시작 중…','공을 준비하는 중…','준비 완료','게임을 불러올 수 없습니다','다시 시도','전체 화면',"연결을 확인하거나 새 탭에서 게임을 여세요."],
+    'zh-Hans': ['正在加载游戏…','正在启动游戏…','正在准备你的球…','准备就绪','无法加载游戏','重试','全屏',"请检查网络连接或在新标签页打开游戏。"],
+    'zh-Hant': ['正在載入遊戲…','正在啟動遊戲…','正在準備你的球…','準備就緒','無法載入遊戲','再試一次','全螢幕',"請檢查網路連線或在新分頁開啟遊戲。"],
+    ja: ['ゲームを読み込み中…','ゲームを開始中…','ボールを準備中…','準備完了','ゲームを読み込めませんでした','もう一度試す','全画面',"接続を確認するか、新しいタブでゲームを開いてください。"]
   };
   const parts = (navigator.language || 'en').toLowerCase().split(/[-_]/);
   const base = parts[0];
@@ -284,6 +306,56 @@
       return value;
     }
   };
+  function numberList(field) {
+    const host = field.parentElement;
+    if (host.querySelector('.mb-numbers')) return;
+    const mirror = document.createElement('div');
+    mirror.className = 'mb-numbers';
+    mirror.setAttribute('aria-hidden','true');
+    host.appendChild(mirror);
+    function sync() { mirror.scrollTop = field.scrollTop; }
+    function fit() {
+      const tight = host.clientHeight < 106;
+      host.classList.toggle('mb-tight', tight);
+      const style = getComputedStyle(field);
+      Object.assign(mirror.style, {
+        top:field.offsetTop + field.clientTop + 'px', left:field.offsetLeft + field.clientLeft + 'px',
+        width:field.clientWidth + 'px', height:field.clientHeight + 'px',
+        font:style.font, lineHeight:style.lineHeight, letterSpacing:style.letterSpacing,
+        padding:style.padding, wordBreak:style.wordBreak, tabSize:style.tabSize
+      });
+      sync();
+    }
+    function draw() {
+      const rows = document.createDocumentFragment();
+      const seen = new Set();
+      field.value.split(/\r\n?|\n/).forEach((value, i) => {
+        const row = document.createElement('span');
+        const key = value.trim();
+        if (key && seen.has(key)) row.className = 'duplicate';
+        if (key) seen.add(key);
+        row.dataset.n = i + 1;
+        row.textContent = value || '\u200b';
+        rows.appendChild(row);
+      });
+      mirror.replaceChildren(rows);
+      fit();
+    }
+    const observer = new ResizeObserver(fit);
+    observer.observe(field);
+    field.addEventListener('input', draw);
+    field.addEventListener('scroll', sync, {passive:true});
+    field.addEventListener('blur', () => {
+      observer.disconnect();
+      field.removeEventListener('input', draw);
+      field.removeEventListener('scroll', sync);
+      mirror.remove();
+    }, {once:true});
+    draw();
+  }
+  document.addEventListener('focusin', event => {
+    if (event.target.matches('body > div > textarea')) numberList(event.target);
+  });
   function alignKeyboard() {
     if (!viewport) return;
     const root = document.documentElement;
@@ -331,7 +403,22 @@
   const expand = document.getElementById('expand');
   label.textContent = labels[0];
   retry.textContent = labels[5];
-  retry.onclick = () => location.reload();
+  // Keep retries local to this tab and this game. A restricted browser can
+  // still use the current history entry when session storage is unavailable.
+  const failedKey = 'mb-launch:' + location.pathname;
+  function previousFailure() {
+    try { return sessionStorage.getItem(failedKey) === '1'; }
+    catch { return history.state?.mbLaunchFailed === true; }
+  }
+  function markFailure(failed) {
+    try {
+      if (failed) sessionStorage.setItem(failedKey,'1');
+      else sessionStorage.removeItem(failedKey);
+    } catch {
+      try { history.replaceState({...history.state, mbLaunchFailed:failed},''); } catch {}
+    }
+  }
+  retry.onclick = () => { markFailure(true); location.reload(); };
   expand.setAttribute('aria-label',labels[6]);
   expand.onclick = () => document.fullscreenElement
     ? document.exitFullscreen() : document.documentElement.requestFullscreen();
@@ -353,7 +440,9 @@
     console.error('Game startup failed',error);
     stage = 4;
     clearTimeout(timeout);
-    label.textContent = labels[4];
+    cover.classList.add('failed');
+    label.textContent = labels[4] + (previousFailure() ? '\n' + (labels[7] || messages.en[7]) : '');
+    markFailure(true);
     bar.parentElement.hidden = true;
     retry.hidden = false;
   }
@@ -363,7 +452,10 @@
     stage = value;
     performance.mark(['','ball-bootstrap','ball-scene','ball-rendered'][stage]);
     retry.hidden = true;
-    if (stage === 3) cover.classList.add('complete');
+    if (stage === 3) {
+      markFailure(false);
+      cover.classList.add('complete');
+    }
     advance([0,.81,.9,1][stage]);
     if (stage < 3) label.textContent = labels[stage];
     if (stage === 1) {
