@@ -17,6 +17,7 @@
       font-weight:400;
       font-display:block;
     }
+    :root { --answer-font:"MB Jost",system-ui,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif }
     * { box-sizing:border-box }
     html, body, #unity-canvas, #launch { margin:0; width:100%; height:100%; overflow:hidden }
     html, body { overscroll-behavior:none }
@@ -36,7 +37,7 @@
     /* Unity 6 creates and focuses these controls in the same call. Style them before focus
        so Safari never sees a small default font and zooms into the keyboard bar. */
     body > div > input, body > div > textarea {
-      font:17px/1.4 "MB Jost",system-ui,sans-serif; font-size:max(17px,1rem);
+      font:17px/1.4 var(--answer-font); font-size:max(17px,1rem);
       -webkit-text-size-adjust:100%; -webkit-user-select:text; user-select:text;
       color:#f5f5fb; background:#292a35; caret-color:#ffdfa5; overscroll-behavior:contain;
     }
@@ -96,6 +97,7 @@
       -webkit-text-size-adjust:100%; border:0; border-radius:5px; padding:0 13px;
     }
     #mb-bar input {
+      font-family:var(--answer-font);
       flex:1; min-width:0; color:#faf9ff; background:#2b2c38; caret-color:#ffdfa5;
       -webkit-user-select:text; user-select:text; outline:0;
     }
