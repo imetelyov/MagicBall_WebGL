@@ -3,6 +3,7 @@
     <type fullname="MagicBall.Data.BallControllerSO" preserve="all" />
     <type fullname="MagicBall.Gameplay.BallController" preserve="all" />
     <type fullname="MagicBall.Gameplay.ClassicFeedback" preserve="all" />
+    <type fullname="MagicBall.Gameplay.StarlightData" preserve="all" />
     <type fullname="MagicBall.Skins.SkinSceneSetup" preserve="all" />
   </assembly>
   <assembly fullname="Unity.Addressables, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null" preserve="all">
@@ -71,6 +72,8 @@
     <type fullname="UnityEngine.Events.ArgumentCache" preserve="nothing" serialized="true" />
     <type fullname="UnityEngine.Events.PersistentCallGroup" preserve="nothing" serialized="true" />
     <type fullname="UnityEngine.Vector4" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Bounds" preserve="nothing" serialized="true" />
+    <type fullname="UnityEngine.Vector2" preserve="nothing" serialized="true" />
   </assembly>
   <assembly fullname="UnityEngine.PhysicsModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null">
     <type fullname="UnityEngine.BoxCollider" preserve="all" />

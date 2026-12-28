@@ -9,7 +9,7 @@
   <link rel="preload" as="image" type="image/webp" href="Classic.webp" fetchpriority="high">
   <link rel="preload" as="font" type="font/woff" crossorigin href="MBJost-Book.woff">
   <link rel="preload" as="script" href="Build/WebGL.loader.js">
-  <link rel="preload" as="fetch" crossorigin href="Build/WebGL.wasm.gz">
+  <link rel="preload" as="fetch" crossorigin href="Build/WebGL.wasm.unityweb">
   <style>
     @font-face {
       font-family:"MB Jost";
@@ -484,9 +484,9 @@
   };
   watch();
   const config = {
-    dataUrl: "Build/WebGL.data.gz",
-    frameworkUrl: "Build/WebGL.framework.js.gz",
-    codeUrl: "Build/WebGL.wasm.gz",
+    dataUrl: "Build/WebGL.data.unityweb",
+    frameworkUrl: "Build/WebGL.framework.js.unityweb",
+    codeUrl: "Build/WebGL.wasm.unityweb",
     streamingAssetsUrl: "StreamingAssets",
     autoSyncPersistentDataPath: true,
     companyName: "Quasar Games",
@@ -497,73 +497,16 @@
       else console.warn(message);
     }
   };
-  const blobs = [];
-  function blobUrl(blob) {
-    const url = URL.createObjectURL(blob);
-    blobs.push(url);
-    return url;
-  }
-  async function request(url) {
-    const response = await fetch(url);
-    if (!response.ok) throw Error(url + ' HTTP ' + response.status);
-    return response;
-  }
-  // .gz on a static file host can be a plain archive. Only use this path when
-  // the server did not supply Content-Encoding. Keep the browser's HTTP cache.
-  function unpack(response, type, progress) {
-    let body = response.body;
-    const size = Number(response.headers.get('Content-Length'));
-    if (!response.headers.has('Content-Encoding')) {
-      if (progress && size) {
-        let bytes = 0;
-        body = body.pipeThrough(new TransformStream({
-          transform(chunk,controller) {
-            bytes += chunk.byteLength;
-            progress(bytes / size);
-            controller.enqueue(chunk);
-          }
-        }));
-      }
-      body = body.pipeThrough(new DecompressionStream('gzip'));
-    }
-    return new Response(body,{headers:{'Content-Type':type}});
-  }
-  async function prepareGzip() {
-    if (!config.frameworkUrl.endsWith('.gz')) return;
-    const framework = await request(config.frameworkUrl);
-    const native = framework.headers.has('Content-Encoding');
-    const js = await unpack(framework,'text/javascript').blob();
-    if (!native) {
-      let dataProgress = 0, codeProgress = 0;
-      const report = () => advance(.73*(.36*dataProgress+.64*codeProgress));
-      const data = request(config.dataUrl).then(r =>
-        unpack(r,'application/octet-stream',p => { dataProgress=p; report(); }).blob());
-      const code = request(config.codeUrl).then(r => {
-        const wasm = unpack(r,'application/wasm',p => { codeProgress=p; report(); });
-        return WebAssembly.compileStreaming ? WebAssembly.compileStreaming(wasm)
-          : wasm.arrayBuffer().then(bytes => WebAssembly.compile(bytes));
-      });
-      // Compile directly from the decompression stream, without a second WASM download.
-      const [payload,module] = await Promise.all([data,code]);
-      config.dataUrl = blobUrl(payload);
-      config.instantiateWasm = (imports,receive) => {
-        WebAssembly.instantiate(module,imports).then(instance => receive(instance,module)).catch(fail);
-        return {};
-      };
-    }
-    config.frameworkUrl = blobUrl(js);
-  }
-  const loader = new Promise((resolve,reject) => {
-    const script = document.createElement('script');
-    script.onload = resolve;
-    script.onerror = () => reject(Error('Game loader unavailable'));
-    script.src = "Build/WebGL.loader.js";
-    document.head.appendChild(script);
-  });
-  Promise.all([loader, prepareGzip()])
-    .then(() => createUnityInstance(canvas,config,p => advance(.78*p)))
-    .catch(fail)
-    .finally(() => blobs.forEach(url => URL.revokeObjectURL(url)));
+  // Unity's loader owns decoding for both plain development files and
+  // Brotli .unityweb releases, including hosts without Content-Encoding.
+  const script = document.createElement('script');
+  script.onload = async () => {
+    try { await createUnityInstance(canvas,config,p => advance(.78*p)); }
+    catch (error) { fail(error); }
+  };
+  script.onerror = () => fail(Error('Game loader unavailable'));
+  script.src = "Build/WebGL.loader.js";
+  document.head.appendChild(script);
   </script>
 </body>
 </html>
